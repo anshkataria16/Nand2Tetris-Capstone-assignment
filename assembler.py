@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
 Hack Assembler  -  Nand to Tetris I capstone
-Roll no 2501350094  (K = 94, K mod 3 = 1)
+Roll no 2501360005  (K = 05, K mod 3 = 2)
 
-Extra feature for K mod 3 = 1:
-    For a wrong line, print a clear message with the line number
-    (e.g.  "Line 7: invalid instruction") instead of crashing.
+Extra feature for K mod 3 = 2:
+    Print a WARNING if the same label is defined twice.
+    (The first definition is kept, the assembler carries on and still
+    writes the .hack file.)
 
 Usage:
     python assembler.py Prog.asm            -> writes Prog.hack
@@ -56,10 +57,11 @@ def clean(line):
 
 
 # ---------------------------------------------------------------- passes
-def first_pass(lines, errors):
+def first_pass(lines, errors, warnings):
     """Collect labels. Returns (symbols, instruction_list).
     instruction_list = [(source_line_number, cleaned_text), ...]"""
     symbols = dict(PREDEFINED)
+    label_lines = {}          # label -> line where it was first defined
     instructions = []
     for lineno, raw in enumerate(lines, start=1):
         text = clean(raw)
@@ -70,9 +72,15 @@ def first_pass(lines, errors):
                 errors.append(f"Line {lineno}: invalid label '{raw.strip()}'")
                 continue
             name = text[1:-1]
-            if name in symbols:
-                errors.append(f"Line {lineno}: label '{name}' is already defined")
+            if name in label_lines:                # EXTRA FEATURE (K mod 3 = 2)
+                warnings.append(f"Warning: Line {lineno}: label '{name}' is "
+                                f"already defined on line {label_lines[name]} "
+                                f"(keeping the first one)")
                 continue
+            if name in symbols:                    # clashes with SP, KBD, R0 ...
+                errors.append(f"Line {lineno}: label '{name}' is a reserved symbol")
+                continue
+            label_lines[name] = lineno
             symbols[name] = len(instructions)  # address of the NEXT instruction
         else:
             instructions.append((lineno, text))
@@ -139,11 +147,14 @@ def second_pass(symbols, instructions, errors):
     return out
 
 
-def assemble(lines):
+def assemble(lines, warnings=None):
     """Assemble a list of source lines.
-    Returns (machine_code_lines, error_messages)."""
+    Returns (machine_code_lines, error_messages).
+    Warnings (duplicate labels) are appended to the optional 'warnings' list."""
     errors = []
-    symbols, instructions = first_pass(lines, errors)
+    if warnings is None:
+        warnings = []
+    symbols, instructions = first_pass(lines, errors, warnings)
     code = second_pass(symbols, instructions, errors)
     errors.sort(key=lambda e: int(e.split(":")[0].split()[1]))
     return code, errors
@@ -163,7 +174,10 @@ def main(argv):
         print(f"Cannot open '{src}': {e.strerror}")
         return 2
 
-    code, errors = assemble(lines)
+    warnings = []
+    code, errors = assemble(lines, warnings)
+    for w in warnings:
+        print(w)
     if errors:
         for e in errors:
             print(e)

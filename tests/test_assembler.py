@@ -32,7 +32,21 @@ class TestAssembler(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(code, ["1111110111010000"])
 
-    # ---- extra feature (K mod 3 = 1): clear messages with line numbers ----
+    # ---- extra feature (K mod 3 = 2): warning for a label defined twice ----
+    def test_duplicate_label_warning(self):
+        warns = []
+        code, errors = assemble(["(LOOP)", "@1", "(LOOP)", "D=A", "@LOOP", "0;JMP"], warns)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(warns), 1)
+        self.assertTrue(warns[0].startswith("Warning: Line 3: label 'LOOP'"))
+        self.assertEqual(code[2], "0000000000000000")   # first LOOP (address 0) is kept
+
+    def test_no_warning_for_unique_labels(self):
+        warns = []
+        assemble(["(A)", "@A", "(B)", "@B"], warns)
+        self.assertEqual(warns, [])
+
+    # ---- extra error handling (does not crash on a wrong line) ----
     def test_error_has_line_number(self):
         _, errors = assemble(["@2", "D=A", "// c", "", "D=Q+1", "@3"])
         self.assertEqual(len(errors), 1)

@@ -1,8 +1,8 @@
-// Box.asm  -  Roll no 2501350094, K = 94
-//   start row   = K                  = 94
-//   height      = 20 rows            (rows 94 .. 113)
-//   width       = 16*((K mod 4)+1)   = 16*3 = 48 pixels = 3 words
-//   start addr  = SCREEN + 32*94     = 16384 + 3008 = 19392
+// Box.asm  -  Roll no 2501360005, K = 05
+//   start row   = K                  = 5
+//   height      = 20 rows            (rows 5 .. 24)
+//   width       = 16*((K mod 4)+1)   = 16*2 = 32 pixels = 2 words
+//   start addr  = SCREEN + 32*5      = 16384 + 160 = 16544
 //
 // While any key is pressed -> black box.  No key -> box is white (disappears).
 
@@ -22,7 +22,7 @@
     M=-1            // key -> colour = black (all 16 bits = 1)
 
 (DRAW)
-    @19392          // address of row 94, column 0
+    @16544          // address of row 5, column 0
     D=A
     @addr
     M=D             // addr = first word of current row
@@ -33,10 +33,10 @@
     M=D             // rows = 20 rows still to draw
 
 (ROWLOOP)
-    @3
+    @2
     D=A
     @cols
-    M=D             // cols = 3 words per row
+    M=D             // cols = 2 words per row
 
     @addr
     D=M
